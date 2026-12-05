@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>IT Support & Asset Ticket Tracker</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>IT Support & Asset Ticket Tracker</h1>
+            <p>Log hardware/software issues, track asset tags, and manage resolution status.</p>
+        </header>
+
+        <!-- Summary Cards -->
+        <section class="stats-grid">
+            <div class="stat-card">
+                <span>Total Tickets</span>
+                <strong>{{ counts.total }}</strong>
+            </div>
+            <div class="stat-card open">
+                <span>Open</span>
+                <strong>{{ counts.open }}</strong>
+            </div>
+            <div class="stat-card progress">
+                <span>In Progress</span>
+                <strong>{{ counts.in_progress }}</strong>
+            </div>
+            <div class="stat-card resolved">
+                <span>Resolved</span>
+                <strong>{{ counts.resolved }}</strong>
+            </div>
+        </section>
+
+        <!-- New Ticket Form -->
+        <section class="card">
+            <h2>Raise New Ticket</h2>
+            <form action="{{ url_for('create_ticket') }}" method="POST" class="ticket-form">
+                <input type="text" name="title" placeholder="Issue summary (e.g., VPN authentication failing)" required>
+                <input type="text" name="asset_tag" placeholder="Asset Tag (e.g., LAP-1042)">
+                <select name="category">
+                    <option value="Hardware">Hardware</option>
+                    <option value="Software">Software</option>
+                    <option value="Network">Network</option>
+                    <option value="Access">Access & Permissions</option>
+                </select>
+                <select name="priority">
+                    <option value="Low">Low Priority</option>
+                    <option value="Medium" selected>Medium Priority</option>
+                    <option value="High">High Priority</option>
+                    <option value="Critical">Critical</option>
+                </select>
+                <button type="submit">Submit Ticket</button>
+            </form>
+        </section>
+
+        <!-- Filter Bar & Ticket List -->
+        <section class="card">
+            <div class="list-header">
+                <h2>Ticket Queue</h2>
+                <div class="filters">
+                    {% for status in ['All', 'Open', 'In Progress', 'Resolved'] %}
+                        <a href="{{ url_for('index', status=status) }}"
+                           class="filter-btn {{ 'active' if current_filter == status else '' }}">
+                           {{ status }}
+                        </a>
+                    {% endfor %}
+                </div>
+            </div>
+
+            <table>
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>Issue</th>
+                        <th>Category</th>
+                        <th>Asset</th>
+                        <th>Priority</th>
+                        <th>Status</th>
+                        <th>Created</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for ticket in tickets %}
+                    <tr>
+                        <td>#{{ ticket.id }}</td>
+                        <td><strong>{{ ticket.title }}</strong></td>
+                        <td>{{ ticket.category }}</td>
+                        <td><code>{{ ticket.asset_tag }}</code></td>
+                        <td><span class="badge priority-{{ ticket.priority.lower() }}">{{ ticket.priority }}</span></td>
+                        <td>
+                            <form action="{{ url_for('update_status', ticket_id=ticket.id) }}" method="POST">
+                                <select name="status" onchange="this.form.submit()">
+                                    <option value="Open" {{ 'selected' if ticket.status == 'Open' else '' }}>Open</option>
+                                    <option value="In Progress" {{ 'selected' if ticket.status == 'In Progress' else '' }}>In Progress</option>
+                                    <option value="Resolved" {{ 'selected' if ticket.status == 'Resolved' else '' }}>Resolved</option>
+                                </select>
+                            </form>
+                        </td>
+                        <td class="timestamp">{{ ticket.created_at }}</td>
+                        <td>
+                            <form action="{{ url_for('delete_ticket', ticket_id=ticket.id) }}" method="POST">
+                                <button type="submit" class="btn-delete">Delete</button>
+                            </form>
+                        </td>
+                    </tr>
+                    {% else %}
+                    <tr>
+                        <td colspan="8" class="empty-msg">No tickets found for this filter.</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </section>
+    </div>
+</body>
+</html>
